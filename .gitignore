@@ -1,0 +1,5 @@
+# Aqqrue production chat data (client records) - keep local
+Test-Chats.jsonl
+hello.json
+
+.DS_Store
