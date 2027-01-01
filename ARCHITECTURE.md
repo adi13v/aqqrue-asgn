@@ -182,7 +182,7 @@ uv run run_evaluation.py data/Test-Chats.jsonl
 
 It evaluates every chat in the file, merges similar tags and writes its files to a folder named after the input file, here `output/evaluation/Test-Chats/`:
 
-- `results.jsonl`: one verdict per chat, with the fields from the README.
+- `results.jsonl`: one verdict per chat, with the fields from the README. The evaluator sometimes cites a record's id as an event id, so the code removes any `evidence` id that isn't an event in the chat.
 - `report.html`: the totals, the issues and the chats that need human review. A chat needs review if its outcome is `unknown` or its reply is `unverifiable`. What evidence is missing comes from the evaluator's `reason`, without another LLM call.
 
-Each verdict is saved in `detailed_results_<code>.jsonl` in the same folder after its group finishes. It has two fields that `results.jsonl` doesn't: why each issue was tagged, and the meaning of new tags. Running the same command again reuses the saved verdicts, so it only evaluates what is missing. Saved verdicts are not reused if the chats, prompt, starting tags, verdict format, model or effort changed. Use `--fresh` to evaluate every chat again.
+Each verdict is saved in `detailed_results_<code>.jsonl` in the same folder after its group finishes, as the evaluator wrote it. It has two fields that `results.jsonl` doesn't: why each issue was tagged, and the meaning of new tags. Running the same command again reuses the saved verdicts, so it only evaluates what is missing. Saved verdicts are not reused if the chats, prompt, starting tags, verdict format, model or effort changed. Use `--fresh` to evaluate every chat again.

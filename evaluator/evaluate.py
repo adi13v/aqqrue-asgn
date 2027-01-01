@@ -26,8 +26,6 @@ def evaluate(chat, tags):
     try:
         verdict = get_verdict(json.dumps(chat, ensure_ascii=False), tags)
         verdict.chat_id = chat["chat_id"]  # never rely on the LLM to copy it
-        event_ids = {event.get("id") for event in chat["events"]}  # the LLM sometimes cites a record's id instead
-        verdict.evidence = [event_id for event_id in verdict.evidence if event_id in event_ids]
         print(f"  {chat['chat_id']} done", flush=True)
         return verdict
     except Exception as error:
@@ -35,11 +33,17 @@ def evaluate(chat, tags):
         return error
 
 
+def remove_wrong_ids(chat, verdict):
+    """Keep only evidence ids that are events in this chat. The LLM sometimes cites a record's id instead."""
+    event_ids = {event.get("id") for event in chat["events"]}
+    verdict.evidence = [event_id for event_id in verdict.evidence if event_id in event_ids]
+
+
 def evaluate_chats(chats, group_size=GROUP_SIZE, saved=None, save=None):
     """Return the verdicts (or errors) in the same order as the chats, and the final tag list.
 
     saved is {chat id: Verdict} from an earlier run, and those chats are not evaluated again.
-    save is called with each new verdict, before its tags are merged.
+    save is called with each new verdict as the LLM wrote it, before wrong ids are removed and tags are merged.
     """
     tags, results = dict(STARTING_TAGS), dict(saved or {})
     for verdict in results.values():
@@ -58,5 +62,8 @@ def evaluate_chats(chats, group_size=GROUP_SIZE, saved=None, save=None):
                         save(verdict)
                 results[chat["chat_id"]] = verdict
     results = [results[chat["chat_id"]] for chat in chats]
+    for chat, result in zip(chats, results):
+        if not isinstance(result, Exception):
+            remove_wrong_ids(chat, result)
     tags = merge_tags(tags, [result for result in results if not isinstance(result, Exception)])
     return results, tags
