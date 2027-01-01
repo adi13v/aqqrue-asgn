@@ -6,10 +6,13 @@ It tells us what to fix in the evaluator's prompt, and gives the agreement numbe
 Three names used in this doc:
 
 - **Agent**: Aqqrue's assistant, the one in the chats.
-- **Evaluator**: the LLM that reads a chat and writes a verdict on the agent. The model is set in `llm.py`.
+- **Evaluator**: the LLM that reads a chat and writes a verdict on the agent. The model is set in `llm.py`, and its instructions are in `system_prompt.md`.
 - **Grader**: plain code that compares the evaluator's verdict with our label.
 
-Status: design agreed, not built yet.
+**Expected** means our hand-written label. **Predicted** means the evaluator's verdict.
+
+Run it with `uv run run_tests.py`. It prints the scores in the terminal and links to `grader_report.html`,
+which shows expected next to predicted for every chat. That page has client data, so it stays local.
 
 ## How it works
 
@@ -27,39 +30,41 @@ Chats we haven't labeled yet are skipped.
 |---|---|---|
 | `outcome` | PASS / FAIL | exact match |
 | `reply` | PASS / FAIL | exact match |
-| `issues` matched | %, higher is better | tags we both picked ÷ our tags |
-| `issues` extra | %, lower is better | tags only the evaluator picked ÷ the evaluator's tags |
-| `evidence` matched | %, higher is better | our ids that the evaluator cited ÷ our ids |
-| `evidence` extra | count | ids only the evaluator cited |
-| `intent`, `actual`, `reason` | not graded | printed when `outcome` or `reply` fails |
+| `issues` matched | %, higher is better | expected tags that were predicted ÷ all expected tags |
+| `issues` extra | %, lower is better | predicted tags that weren't expected ÷ all predicted tags |
+| `evidence` matched | %, higher is better | expected ids that were cited ÷ all expected ids |
+| `evidence` extra | count | cited ids that weren't expected |
+| `intent`, `actual`, `reason` | not graded | shown side by side in the HTML report |
 
 ### Issues
 
 - Read matched and extra together. The evaluator could get 100% matched by picking every tag, and only extra would show it.
-- If we have no tags, matched shows `–`. If the evaluator has no tags, extra shows `–`.
-- Missed and extra tag names are printed under the chat.
+- If there are no expected tags, matched shows `–`. If there are no predicted tags, extra shows `–`.
+- Missed and extra tag names are marked in the HTML report.
 
 ### Evidence
 
 - Extra ids don't lower the score, because citing some context is usually harmless.
 - Our labels list only the must-have ids. Test for each id: "without this event, could I still prove the verdict?" If yes, leave it out.
-- An id that doesn't exist in the chat is an error, and the grader prints a warning.
+- An id that doesn't exist in the chat is an error, and the HTML report marks it as made up.
 - A low score is a hint, not a failure. Two events can prove the same thing.
 
 ### Totals
 
-Add up the counts across all chats first, then divide. Don't average the percentages.
-The one exception is evidence extra, which is shown as an average per chat.
+- `outcome` and `reply`: chats that pass ÷ all graded chats.
+- `issues` and `evidence`: the average of each chat's own number. A chat that shows `–` is left out of that average, so clean chats don't push the issues score up.
 
 ## Example output (made-up results)
 
 ```
-chat     outcome  reply  issues matched  issues extra  evidence     extra
-chat-A   PASS     PASS     –               –            67% (2/3)    +2
-chat-B   FAIL     PASS     0% (0/1)        –            60% (3/5)    +4
-chat-C   PASS     PASS   100% (1/1)       50% (1/2)    100% (4/4)    +0
+chat      outcome  reply  issues matched  issues extra  evidence      extra
+chat-A    PASS     PASS   –               –             67% (2/3)     +2
+chat-B    FAIL     PASS   0% (0/1)        –             60% (3/5)     +4
+chat-C    PASS     PASS   100% (1/1)      50% (1/2)     100% (4/4)    +0
 --------------------------------------------------------------------------
-TOTAL    2/3      3/3     50% (1/2)       50% (1/2)     75% (9/12)   avg +2.0
+TOTAL    outcome 67% (2/3)    reply 100% (3/3)
+         issues matched avg 50%    issues extra avg 50%
+         evidence matched avg 76%    evidence extra avg +2.0
 ```
 
 When a label is wrong, read the evaluator's text in this order:

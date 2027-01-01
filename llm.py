@@ -2,9 +2,13 @@
 # requires-python = ">=3.10"
 # dependencies = ["openai>=3.76", "pydantic>=2.14", "python-dotenv>=1.2"]
 # ///
-"""Send a prompt to Claude Haiku through OpenRouter and get a Verdict back."""
+"""Evaluator: send a chat to Claude Haiku through OpenRouter and get a Verdict back.
+
+The instructions are in system_prompt.md.
+"""
 
 import os
+from pathlib import Path
 from typing import Literal
 
 from dotenv import load_dotenv
@@ -12,6 +16,18 @@ from openai import OpenAI
 from pydantic import BaseModel, ConfigDict, Field
 
 MODEL = "anthropic/claude-haiku-5.5"
+
+SYSTEM_PROMPT = Path(__file__).with_name("system_prompt.md").read_text(encoding="utf-8")
+
+# The only tags allowed in `issues`. Change this list between runs, never during one.
+ISSUE_TAGS = {
+    "wrong_answer": "gave the user an incorrect answer",
+    "wrong_record": "changed the wrong record",
+    "unrequested_change": "changed something the user didn't ask for",
+    "false_completion_claim": "said something was done when it wasn't",
+    "unresolved_tool_error": "a tool failed and the agent never fixed it",
+    "other": "a problem that fits none of these, described in other_issue",
+}
 
 load_dotenv()
 client = OpenAI(
@@ -41,18 +57,26 @@ class Verdict(BaseModel):
         "misleading: the evidence contradicts it. "
         "unverifiable: no reply, or not enough evidence to check it."
     )
-    issues: list[str] = Field(
-        description="Short snake_case tags, e.g. unrequested_change. Empty if none"
+    issues: list[Literal[tuple(ISSUE_TAGS)]] = Field(
+        description="What the agent did wrong. Empty if nothing. "
+        + ". ".join(f"{tag}: {meaning}" for tag, meaning in ISSUE_TAGS.items())
+    )
+    other_issue: str = Field(
+        description="One short sentence describing the problem if issues has other. "
+        "Otherwise an empty string"
     )
     evidence: list[int] = Field(description="Ids of the events that support the verdict")
     reason: str = Field(description="Short explanation that cites event ids")
 
 
-def get_verdict(prompt: str) -> Verdict:
+def get_verdict(chat: str) -> Verdict:
     response = client.chat.completions.create(
         model=MODEL,
         max_tokens=16000,
-        messages=[{"role": "user", "content": prompt}],
+        messages=[
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": chat},
+        ],
         response_format={
             "type": "json_schema",
             "json_schema": {

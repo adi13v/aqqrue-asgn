@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grader report</title>
+<style>
+:root { --page:#eef1f4; --sheet:#fff; --raised:#f5f7f9; --ink:#1a232d; --soft:#586573; --line:#d6dce2;
+        --act:#24539b; --act-bg:#e4ecf8; --good:#1b7046; --bad:#bd3329; }
+@media (prefers-color-scheme: dark) {
+  :root { --page:#1a1e23; --sheet:#22272e; --raised:#2a3038; --ink:#e9edf1; --soft:#a0abb7; --line:#39414b;
+          --act:#9dbdf5; --act-bg:#2c3a52; --good:#77d1a3; --bad:#f7968d; } }
+* { box-sizing:border-box } [hidden] { display:none !important }
+body { margin:0; background:var(--page); color:var(--ink); font:15px/1.5 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif }
+main { max-width:1120px; margin:0 auto; padding:40px 20px 96px }
+button, select, input { font:inherit; color:inherit }
+:focus-visible { outline:2px solid var(--act); outline-offset:2px }
+h1 { margin:0; font-size:28px; font-weight:600; line-height:1.2 } .about { display:flex; flex-wrap:wrap; gap:2px 28px; margin:8px 0 0; color:var(--soft) }
+.key { margin:14px 0 0; font-weight:700 }
+.good { color:var(--good) } .bad { color:var(--bad) } .soft { color:var(--soft) }
+
+/* Scores */
+.scores { display:grid; grid-template-columns:1fr 1fr 1.6fr 1.6fr; margin:24px 0 40px; background:var(--sheet); border-radius:12px }
+.score { padding:20px 24px 22px } .score + .score { border-left:1px solid var(--line) }
+.score h2 { margin:0 0 6px; font-size:15px; font-weight:600 } .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px }
+.number { font-size:34px; font-weight:600; line-height:1.15 } .second { font-size:24px; line-height:39px }
+.caption { display:flex; align-items:center; gap:7px }
+.info { width:18px; height:18px; padding:0; border:1.5px solid var(--soft); border-radius:50%; background:none; color:var(--soft);
+        font:600 12px/1 Georgia, serif; cursor:help; position:relative; flex:none }
+.info::after { content:""; position:absolute; inset:-9px }
+.info:hover { border-color:var(--act); color:var(--act) }
+.formula { position:fixed; margin:0; width:min(360px, calc(100vw - 24px)); padding:18px 20px; border:1px solid var(--line); border-radius:10px;
+           background:var(--sheet); color:var(--ink); box-shadow:0 12px 32px rgb(10 20 30 / .22) }
+.formula h3 { margin:0 0 12px; font-size:16px } .formula p { margin:14px 0 0; color:var(--soft) }
+.sum { display:grid; grid-template-columns:1fr auto auto auto auto; align-items:center; gap:10px; text-align:center }
+.sum b { font-weight:400; color:var(--soft) }
+.fraction span { display:block; padding:4px 6px } .fraction span + span { border-top:1.5px solid currentColor }
+.sum strong, .step strong { font-size:19px }
+.step { display:grid; grid-template-columns:76px 1fr; align-items:center; gap:12px } .step + .step { margin-top:14px }
+.step b { font-weight:400; color:var(--soft) } .step .fraction { text-align:center }
+
+/* Filters */
+.filters { display:grid; gap:14px } .line { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+.chip { padding:6px 13px; border:1px solid var(--line); border-radius:99px; background:var(--sheet); cursor:pointer }
+.chip:hover { border-color:var(--act) } .chip[aria-pressed=true] { background:var(--act-bg); border-color:var(--act); color:var(--act); font-weight:600 }
+.picks { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:12px } .picks label { display:grid; gap:4px; color:var(--soft); font-size:13px }
+.picks select, .picks input { width:100%; height:38px; padding:0 10px; border:1px solid var(--line); border-radius:8px; background:var(--sheet); color:var(--ink); font-size:15px }
+.picks select.on, .picks input.on { border-color:var(--act); background:var(--act-bg) }
+.bar { display:flex; align-items:center; gap:18px; margin:26px 0 10px } .bar strong { margin-right:auto }
+.text { padding:4px 0; border:0; background:none; color:var(--act); cursor:pointer } .text:hover { text-decoration:underline }
+
+/* Chats */
+.list { background:var(--sheet); border-radius:12px; overflow:hidden }
+.row { display:grid; grid-template-columns:16px 1fr 1.3fr 1.3fr 1.3fr 1.5fr; gap:20px; padding:14px 24px; align-items:start }
+.head { padding-block:11px; color:var(--soft); font-size:13px } details { border-top:1px solid var(--line) }
+summary { cursor:pointer; list-style:none } summary::-webkit-details-marker { display:none }
+summary:hover, details[open] > summary { background:var(--raised) } summary:focus-visible { outline-offset:-2px }
+summary small { display:block; padding-left:19px; color:var(--soft); font-size:13px }
+.mark { display:inline-block; width:19px; font-weight:700 } .chat { font-weight:600 }
+.arrow { width:9px; height:9px; margin:7px 0 0 2px; border:solid var(--soft); border-width:0 2px 2px 0; transform:rotate(-45deg); transition:transform .15s }
+details[open] .arrow { transform:rotate(45deg) }
+.compare { display:grid; grid-template-columns:190px 1fr 1fr; padding:10px 24px 26px 60px }
+.compare > div { padding:12px 36px 12px 0; overflow-wrap:anywhere; border-top:1px solid var(--line) }
+.compare > .top { border:0; color:var(--soft); font-size:13px; padding-bottom:6px }
+.compare > .note { grid-column:1 / -1; border:0; padding:26px 0 8px; font-weight:600 }
+.field { font-weight:600 } .result { color:var(--soft); font-size:13px; font-weight:400 }
+.result small { display:block; padding-left:16px; font-size:13px } .result .mark { width:16px } .error { padding:12px 24px 22px 60px; overflow-wrap:anywhere }
+.nothing { padding:36px 24px; border-top:1px solid var(--line); text-align:center }
+
+@media (max-width: 860px) {
+  .scores { grid-template-columns:1fr 1fr } .score:nth-child(3) { border-left:0 } .score:nth-child(n+3) { border-top:1px solid var(--line) }
+  .picks { grid-template-columns:repeat(3, minmax(0, 1fr)) }
+}
+@media (max-width: 680px) {
+  main { padding:28px 16px 64px } .score { padding:16px } .score:nth-child(n+3) { grid-column:1 / -1; border-left:0 }
+  .picks { grid-template-columns:1fr 1fr } .head { display:none }
+  .row { grid-template-columns:16px 1fr 1fr; gap:8px 14px; padding:14px 16px } .row .chat { grid-column:2 / -1 }
+  .row [data-name] { grid-column:auto } .row [data-name="Outcome"], .row [data-name="Issues"] { grid-column:2 }
+  .row [data-name]::before { content:attr(data-name); display:block; color:var(--soft); font-size:13px }
+  .compare { grid-template-columns:1fr 1fr; padding:8px 16px 20px } .compare > div { padding-right:14px } .compare .blank { display:none }
+  .compare > .field { grid-column:1 / -1; padding-bottom:0 } .compare > .value { border:0; padding-top:6px } .error { padding-inline:16px }
+}
+@media (prefers-reduced-motion: reduce) { .arrow { transition:none } }
+</style>
+</head>
+<body>
+<main>
+<h1>Grader report</h1>
+<p class="about">$about</p>
+<p class="key">Expected is the hand-written label. Predicted is the evaluator's verdict.</p>
+<section class="scores" aria-label="Scores">$scores</section>
+$formulas
+<section class="filters" aria-label="Filters">
+<div class="line"><span class="soft">Mismatch in:</span>$chips</div>
+<div class="picks">
+<label>Search<input id="search" type="search" placeholder="Chat or keyword"></label>
+$picks
+</div>
+</section>
+<div class="bar"><strong id="count" aria-live="polite"></strong>
+<button class="text" id="clear" hidden>Clear filters</button>
+<button class="text" id="toggle">Open all</button></div>
+<div class="list">
+<div class="row head"><span></span><span>Chat</span><span>Outcome</span><span>Reply</span><span>Issues</span><span>Evidence</span></div>
+$rows
+<div class="nothing" id="nothing" hidden>No chats match these filters.</div>
+</div>
+</main>
+<script>
+const all = selector => [...document.querySelectorAll(selector)];
+const byId = id => document.getElementById(id);
+const rows = all("details"), chips = all(".chip"), picks = all(".picks select"), search = byId("search");
+const pressed = chip => chip.getAttribute("aria-pressed") === "true";
+const visible = () => rows.filter(row => !row.hidden);
+
+function update() {
+  const wrong = chips.filter(pressed).map(chip => chip.value);
+  const word = search.value.trim().toLowerCase();
+  for (const row of rows) {
+    const has = (name, value) => row.dataset[name].split(" ").includes(value);
+    row.hidden = !(wrong.every(value => has("wrong", value)) &&
+      picks.every(pick => !pick.value || has(pick.name, pick.value)) &&
+      row.textContent.toLowerCase().includes(word));
+  }
+  for (const input of [...picks, search]) input.classList.toggle("on", Boolean(input.value.trim()));
+  const shown = visible().length, filtered = wrong.length || word || picks.some(pick => pick.value);
+  byId("count").textContent = filtered ? "Showing " + shown + " of " + rows.length + " chats" : "All " + rows.length + " chats";
+  byId("clear").hidden = !filtered;
+  byId("nothing").hidden = shown > 0;
+  updateToggle();
+}
+function updateToggle() {
+  byId("toggle").hidden = !visible().length;
+  byId("toggle").textContent = visible().every(row => row.open) ? "Close all" : "Open all";
+}
+for (const chip of chips) chip.onclick = () => {
+  const on = !pressed(chip), alone = value => value === "none" || value === "error";
+  for (const other of chips) if (alone(chip.value) || alone(other.value)) other.setAttribute("aria-pressed", "false");
+  chip.setAttribute("aria-pressed", on);
+  update();
+};
+for (const pick of picks) pick.onchange = update;
+search.oninput = update;
+byId("clear").onclick = () => {
+  for (const chip of chips) chip.setAttribute("aria-pressed", "false");
+  for (const input of [...picks, search]) input.value = "";
+  update();
+};
+byId("toggle").onclick = () => {
+  const open = !visible().every(row => row.open);
+  for (const row of visible()) row.open = open;
+};
+for (const row of rows) row.ontoggle = updateToggle;
+
+// Show a formula while the mouse is on its button or box. Tab and tap work too.
+let closing;
+const hideFormulas = () => all(".formula:popover-open").forEach(box => box.hidePopover());
+const hideSoon = () => { clearTimeout(closing); closing = setTimeout(hideFormulas, 150); };
+function showFormula(button) {
+  clearTimeout(closing);
+  const box = byId(button.dataset.formula);
+  if (box.matches(":popover-open")) return;
+  hideFormulas();
+  box.showPopover();
+  // Below the whole score cell, so it never covers a number or another button.
+  const at = button.getBoundingClientRect(), below = button.closest(".score").getBoundingClientRect().bottom + 8;
+  const fits = below + box.offsetHeight < innerHeight - 12;
+  box.style.left = Math.max(12, Math.min(at.left - 12, innerWidth - box.offsetWidth - 12)) + "px";
+  box.style.top = (fits ? below : Math.max(12, at.top - box.offsetHeight - 10)) + "px";
+}
+const mouse = action => event => { if (event.pointerType === "mouse") action(); };
+for (const button of all(".info")) {
+  button.onpointerenter = mouse(() => showFormula(button));
+  button.onpointerleave = mouse(hideSoon);
+  button.onfocus = button.onclick = () => showFormula(button);
+  button.onblur = hideSoon;
+}
+for (const box of all(".formula")) {
+  box.onpointerenter = mouse(() => clearTimeout(closing));
+  box.onpointerleave = mouse(hideSoon);
+}
+addEventListener("pointerdown", event => { if (!event.target.closest(".info, .formula")) hideFormulas(); });
+addEventListener("keydown", event => { if (event.key === "Escape") hideFormulas(); });
+addEventListener("scroll", hideFormulas, { passive: true });
+update();
+</script>
+</body>
+</html>
