@@ -8,6 +8,10 @@ Prints the table and the issue leaderboard, and writes the details to output/gra
 import argparse
 import json
 
+from rich.console import Console
+from rich.markup import escape
+from rich.table import Table
+
 from config import CHATS_FILE, GRADER_REPORT, GROUP_SIZE, MODEL
 from evaluator.evaluate import evaluate_chats
 from evaluator.leaderboard import rank_issues
@@ -16,8 +20,8 @@ from grader.match import match_by_meaning
 from grader.report import write_report
 from labels.training_set import TRAINING_SET
 
-HEADERS = ("chat", "outcome", "reply", "issues matched", "issues extra", "evidence", "extra")
-ROW = "{:<9} {:<8} {:<6} {:<15} {:<13} {:<13} {}"
+HEADERS = ("chat", "outcome", "reply", "issues\nmatched", "issues\nextra", "evidence\nmatched", "evidence\nextra")
+COLORS = {"PASS": "green", "FAIL": "red", "ERROR": "red"}
 
 
 def load_chats(chat_ids):
@@ -42,21 +46,28 @@ def row_cells(chat_id, g):
     ]
 
 
-def print_totals(totals):
-    texts = []
+def total_cells(totals):
+    cells = ["TOTAL"]
     for name, total in totals.items():
         value, chats = total["value"], total["chats"]
         if value is None:
-            texts.append(f"{name} –")
+            cells.append("–")
         elif name in ("outcome", "reply"):
-            texts.append(f"{name} {value:.0%} ({round(value * chats)}/{chats})")
+            cells.append(f"{value:.0%}\n{round(value * chats)}/{chats}")
         elif name == "evidence extra":
-            texts.append(f"{name} avg +{value:.1f}")
+            cells.append(f"avg +{value:.1f}")
         else:
-            texts.append(f"{name} avg {value:.0%}")
-    print("-" * 80)
-    for i in range(0, len(texts), 2):
-        print(f"{'TOTAL' if i == 0 else '':<9} {'    '.join(texts[i : i + 2])}")
+            cells.append(f"avg {value:.0%}")
+    return cells
+
+
+def print_results(results, totals):
+    table = Table(*HEADERS)
+    for result in results:
+        table.add_row(*(f"[{COLORS[cell]}]{cell}[/]" if cell in COLORS else cell for cell in result["cells"]))
+    table.add_section()
+    table.add_row(*total_cells(totals), style="bold")
+    Console().print(table)
 
 
 def print_leaderboard(issues):
@@ -64,11 +75,12 @@ def print_leaderboard(issues):
     if not issues:
         print("No issues predicted")
         return
-    width = max(len(row["tag"]) for row in issues)
-    print(f"{'#':<3} {'issue':<{width}}  chats  failed  found in")
+    table = Table("#", "issue", "chats", "failed", "found in", show_lines=True)
     for row in issues:
         found_in = ", ".join(chat_id.removeprefix("chat-") for chat_id in row["chats"])
-        print(f"{row['rank']:<3} {row['tag']:<{width}}  {len(row['chats']):<5}  {row['failed']:<6}  {found_in}")
+        issue = f"[bold]{row['tag']}[/]\n{escape(row['meaning'])}"
+        table.add_row(str(row["rank"]), issue, str(len(row["chats"])), str(row["failed"]), found_in)
+    Console().print(table)
 
 
 def read_options():
@@ -113,10 +125,7 @@ def main():
     totals = get_totals([r["grade"] for r in graded])
     issues = rank_issues({r["label"]["chat_id"]: r["verdict"] for r in graded}, tags)
 
-    print(ROW.format(*HEADERS))
-    for result in results:
-        print(ROW.format(*result["cells"]))
-    print_totals(totals)
+    print_results(results, totals)
     print_leaderboard(issues)
     write_report(GRADER_REPORT, results, totals, issues, skipped, MODEL)
     print(f"\nDetails: {GRADER_REPORT.as_uri()}")

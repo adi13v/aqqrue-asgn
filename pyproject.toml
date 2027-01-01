@@ -8,6 +8,7 @@ dependencies = [
     "openai>=3.76",
     "pydantic>=2.14",
     "python-dotenv>=1.2",
+    "rich>=15.0.0",
 ]
 
 [tool.uv]

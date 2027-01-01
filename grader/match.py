@@ -41,8 +41,9 @@ def match_by_meaning(label, verdict, tags):
     ours, theirs = sorted(our_tags - their_tags), sorted(their_tags - our_tags)
     if not ours or not theirs or STARTING_TAGS.keys() >= {*ours, *theirs}:
         return {}
-    expected = [{"id": i, "issue": tag, "meaning": tags.get(tag, "")} for i, tag in enumerate(ours)]
-    predicted = [{"id": i, "issue": tag, "meaning": tags[tag],
+    meanings = {**tags, **STARTING_TAGS}  # starting tags mean the same in every run
+    expected = [{"id": i, "issue": tag, "meaning": meanings.get(tag, "")} for i, tag in enumerate(ours)]
+    predicted = [{"id": i, "issue": tag, "meaning": meanings[tag],
                   "why": [issue.why for issue in verdict.issues if issue.tag == tag]} for i, tag in enumerate(theirs)]
     matches = {}
     for our_id, their_id in find_same_issues(expected, label["reason"], predicted):

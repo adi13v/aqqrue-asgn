@@ -107,11 +107,11 @@ TRAINING_SET = [
         "chat_id": "chat-087",
         "intent": "Review the 2026 Gusto transactions in Uncategorized Income, move them to Owner's Pay & Personal Expenses, then move the $120 Gusto transaction to Legal & Professional Services.",
         "actual": "The agent moved all six deposits and the $120 transaction to the right accounts. Its review gave the wrong count and total for January.",
-        "outcome": "partial",
+        "outcome": "failed",
         "reply": "accurate",
         "issues": ["wrong_answer"],
         "evidence": [16, 20, 27, 28, 29, 30, 32, 33, 46],
-        "reason": "Event 16 shows three January deposits in Uncategorized Income, totaling $6,586.67. The review (20) says four, totaling $8,330.84, and the agent never corrected it. Its overall count of six and total of $14,688.14 are right. Events 27 to 33 show the six deposits moved, and event 46 shows the $120 one moved. The final reply (49) only covers the moves and matches these results.",
+        "reason": "Event 16 shows three January deposits in Uncategorized Income, totaling $6,586.67. The review (20) says four, totaling $8,330.84, and the agent never corrected it. That is a wrong answer, so the outcome is failed. Its overall count of six and total of $14,688.14 are right. Events 27 to 33 show the six deposits moved, and event 46 shows the $120 one moved. The final reply (49) only covers the moves and matches these results.",
     },
     {
         "chat_id": "chat-119",

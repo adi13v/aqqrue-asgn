@@ -88,14 +88,17 @@ Chats we haven't labeled yet are skipped.
 ## Example output (made-up results)
 
 ```
-chat      outcome  reply  issues matched  issues extra  evidence      extra
-chat-A    PASS     PASS   –               –             67% (2/3)     +2
-chat-B    FAIL     PASS   0% (0/1)        –             60% (3/5)     +4
-chat-C    PASS     PASS   100% (1/1)      50% (1/2)     100% (4/4)    +0
---------------------------------------------------------------------------
-TOTAL    outcome 67% (2/3)    reply 100% (3/3)
-         issues matched avg 50%    issues extra avg 50%
-         evidence matched avg 76%    evidence extra avg +2.0
+┏━━━━━━━━┳━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━┓
+┃        ┃         ┃       ┃ issues     ┃ issues    ┃ evidence   ┃ evidence ┃
+┃ chat   ┃ outcome ┃ reply ┃ matched    ┃ extra     ┃ matched    ┃ extra    ┃
+┡━━━━━━━━╇━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━┩
+│ chat-A │ PASS    │ PASS  │ –          │ –         │ 67% (2/3)  │ +2       │
+│ chat-B │ FAIL    │ PASS  │ 0% (0/1)   │ –         │ 60% (3/5)  │ +4       │
+│ chat-C │ PASS    │ PASS  │ 100% (1/1) │ 50% (1/2) │ 100% (4/4) │ +0       │
+├────────┼─────────┼───────┼────────────┼───────────┼────────────┼──────────┤
+│ TOTAL  │ 67%     │ 100%  │ avg 50%    │ avg 50%   │ avg 76%    │ avg +2.0 │
+│        │ 2/3     │ 3/3   │            │           │            │          │
+└────────┴─────────┴───────┴────────────┴───────────┴────────────┴──────────┘
 ```
 
 When a label is wrong, read the evaluator's text in this order:
@@ -123,13 +126,13 @@ The list grows during the run, in `evaluator/`:
 1. Chats run in groups of 10 (`GROUP_SIZE` in `config.py`). Override it for one run with `--group-size`, for example `uv run run_tests.py --group-size 1`.
 2. The evaluator uses a tag from the list if one fits. If none does, it creates a new tag and gives its meaning.
 3. New tags from one group are shown to the next group, so later chats can reuse them.
-4. After the last chat, one LLM call finds tags that mean the same (`merge_prompt.md`). Code then renames them in every verdict. The five starting tags are never replaced.
+4. After the last chat, one LLM call finds tags that mean the same (`merge_prompt.md`). Code then renames them in every verdict. The five starting tags are never replaced. The same call explains what went wrong for each issue, covering everything merged into it. The leaderboard shows these explanations. Matching expected and predicted issues still uses the fixed meanings of the starting tags.
 
 Each run starts again from the five tags, so an old run can't affect a new one.
 
 For every issue, the evaluator gives the tag and `why`, one sentence on what happened in that chat. The tag's meaning is general and is shown to later chats. `why` can contain client details, so it is never shown to other chats. It is used in three places:
 
-- the last step, where up to three examples of each new tag help the LLM decide what to merge
+- the last step, where up to three examples of each tag help the LLM decide what to merge and explain each issue
 - matching expected and predicted issues by meaning
 - the HTML report
 

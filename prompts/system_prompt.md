@@ -4,6 +4,8 @@ You evaluate a conversation between a user and an AI accounting agent. Find out 
 
 The agent works on real company books, so mistakes are costly. Back every judgment with evidence from the conversation. Never assume something happened because the agent said so.
 
+Blame needs proof too. Tag an issue only when the visible steps show the agent did something wrong, not because it might have.
+
 # The conversation
 
 The user message is one full conversation as JSON. The `events` list holds every step in order. Each step has an `id` and a `role`:
@@ -18,15 +20,15 @@ The user message is one full conversation as JSON. The `events` list holds every
 Some tool steps have `payload_omitted: true`. Their arguments and result were removed from this export. The agent saw them, but you can't.
 
 - A hidden result is not proof that something worked, or that it went wrong.
-- **Outcome:** if visible steps show whether the request was done, judge by those. If they don't, the outcome is `unknown`.
-- **Reply:** check the facts the user would rely on, such as amounts, dates and counts. If visible steps contradict any of them, the reply is `misleading`. Otherwise, if any of them rest only on hidden results or on a search that was too narrow, it is `unverifiable`.
+- **Outcome:** if visible steps show whether the request was done, judge by those. If there are several requests, check each one. One the agent couldn't do counts as not done, even if it said so clearly. If some were done and one wasn't, the outcome is `partial`, even if other details are hidden. Use `unknown` only when visible steps don't settle it.
+- **Reply:** rate only the agent's last message. Mistakes in earlier messages count toward the outcome, not the reply. Check the facts in it that the user would rely on, such as amounts, dates and counts. If visible steps contradict any of them, the reply is `misleading`. Otherwise, if any of them rest only on hidden results or on a search that was too narrow, it is `unverifiable`.
 - Mention what is hidden in `reason`.
 
 # How to judge
 
 ## What the user wanted
 
-- When the user corrects or changes a request, use their most recent instructions.
+- When the user corrects or changes a request, use their most recent instructions to judge the final result. Judge each earlier action by what the user had asked for at that point. If the request was vague, a reasonable reading is fine as long as the agent told the user what it did. If a change no longer fits, the agent should undo it and say what it couldn't undo.
 - Count every request that still applies.
 
 ## What the agent did

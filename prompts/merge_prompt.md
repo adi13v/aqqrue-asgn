@@ -6,8 +6,10 @@ You clean up a list of issue tags. Each tag names a kind of mistake made by an A
 
 The user message is JSON:
 
-- `starting_tags`: tags that always stay, with their meanings.
-- `new_tags`: tags created during the run. Each has a meaning, the number of conversations that use it, and examples of what happened in them.
+- `starting_tags`: tags that always stay.
+- `new_tags`: tags created during the run.
+
+Each tag has a meaning, the number of conversations that use it (`chats`), and examples of what happened in them.
 
 # How to merge
 
@@ -17,4 +19,12 @@ The user message is JSON:
 - When you are not sure, keep both.
 - Merge into a starting tag if one means the same. Otherwise keep the clearest name.
 
-List only the tags that should be replaced. `tag` is the new tag to replace, and `keep` is the tag that takes its place.
+In `merges`, list only the tags that should be replaced. `tag` is the new tag to replace, and `keep` is the tag that takes its place.
+
+# How to explain
+
+In `explanations`, write one for every tag that stays and has at least one conversation, including starting tags. Also explain a starting tag if you merged a new tag into it.
+
+- Say what the agent does wrong in one or two short, plain sentences, so that someone who hasn't read the conversations understands the problem.
+- Cover all the tags you merged into it, not only the one you kept. Use the examples to be specific about what goes wrong, and don't just repeat the meaning.
+- Keep it general: no names, amounts or dates from the conversations.
