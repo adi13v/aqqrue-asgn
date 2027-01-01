@@ -3,3 +3,6 @@ Test-Chats.jsonl
 hello.json
 
 .DS_Store
+
+# API keys
+.env
