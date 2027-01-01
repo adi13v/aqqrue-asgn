@@ -1,14 +1,20 @@
 # Grader architecture
 
-The grader checks how well Haiku's verdicts match our own hand-written ones.
-It tells us what to fix in the prompt, and gives the agreement numbers for `report.md`.
+The grader checks how well the evaluator's verdicts match our own hand-written ones.
+It tells us what to fix in the evaluator's prompt, and gives the agreement numbers for `report.md`.
+
+Three names used in this doc:
+
+- **Agent**: Aqqrue's assistant, the one in the chats.
+- **Evaluator**: the LLM that reads a chat and writes a verdict on the agent. The model is set in `llm.py`.
+- **Grader**: plain code that compares the evaluator's verdict with our label.
 
 Status: design agreed, not built yet.
 
 ## How it works
 
 ```
-labeled chat --> Haiku --> Haiku's verdict --+
+labeled chat --> evaluator --> its verdict --+
                                              +--> compare --> scores
                      our label --------------+
 ```
@@ -22,15 +28,15 @@ Chats we haven't labeled yet are skipped.
 | `outcome` | PASS / FAIL | exact match |
 | `reply` | PASS / FAIL | exact match |
 | `issues` matched | %, higher is better | tags we both picked ÷ our tags |
-| `issues` extra | %, lower is better | tags only Haiku picked ÷ Haiku's tags |
-| `evidence` matched | %, higher is better | our ids that Haiku cited ÷ our ids |
-| `evidence` extra | count | ids only Haiku cited |
+| `issues` extra | %, lower is better | tags only the evaluator picked ÷ the evaluator's tags |
+| `evidence` matched | %, higher is better | our ids that the evaluator cited ÷ our ids |
+| `evidence` extra | count | ids only the evaluator cited |
 | `intent`, `actual`, `reason` | not graded | printed when `outcome` or `reply` fails |
 
 ### Issues
 
-- Read matched and extra together. Haiku could get 100% matched by picking every tag, and only extra would show it.
-- If we have no tags, matched shows `–`. If Haiku has no tags, extra shows `–`.
+- Read matched and extra together. The evaluator could get 100% matched by picking every tag, and only extra would show it.
+- If we have no tags, matched shows `–`. If the evaluator has no tags, extra shows `–`.
 - Missed and extra tag names are printed under the chat.
 
 ### Evidence
@@ -56,7 +62,7 @@ chat-C   PASS     PASS   100% (1/1)       50% (1/2)    100% (4/4)    +0
 TOTAL    2/3      3/3     50% (1/2)       50% (1/2)     75% (9/12)   avg +2.0
 ```
 
-When a label is wrong, read Haiku's text in this order:
+When a label is wrong, read the evaluator's text in this order:
 
 1. `intent` is wrong: it misunderstood the request.
 2. `actual` is wrong: it misread the tool results.
@@ -64,7 +70,7 @@ When a label is wrong, read Haiku's text in this order:
 
 ## Issue tags
 
-We and Haiku pick from the same fixed list, so comparing tags is a plain text match.
+We and the evaluator pick from the same fixed list, so comparing tags is a plain text match.
 
 | Tag | Meaning |
 |---|---|
@@ -75,7 +81,7 @@ We and Haiku pick from the same fixed list, so comparing tags is a plain text ma
 | `unresolved_tool_error` | a tool failed and the agent never fixed it |
 | `other` | a problem that fits none of these, described in `other_issue` |
 
-`other_issue` is an extra field for Haiku's description. It is removed before writing `results.jsonl`, so the output matches the README.
+`other_issue` is an extra field for the evaluator's description. It is removed before writing `results.jsonl`, so the output matches the README.
 
 ### How the list grows
 
