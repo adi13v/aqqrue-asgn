@@ -26,6 +26,8 @@ def evaluate(chat, tags):
     try:
         verdict = get_verdict(json.dumps(chat, ensure_ascii=False), tags)
         verdict.chat_id = chat["chat_id"]  # never rely on the LLM to copy it
+        event_ids = {event.get("id") for event in chat["events"]}  # the LLM sometimes cites a record's id instead
+        verdict.evidence = [event_id for event_id in verdict.evidence if event_id in event_ids]
         print(f"  {chat['chat_id']} done", flush=True)
         return verdict
     except Exception as error:

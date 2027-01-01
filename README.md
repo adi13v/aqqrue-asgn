@@ -2,6 +2,8 @@
 
 Reads chats between users and Aqqrue's accounting agent, and gives each one a verdict: what the user wanted, what the agent did, whether it worked and whether its final reply was accurate.
 
+Each chat is evaluated by Claude Haiku 5.5 (`claude-haiku-5-5`) at medium effort. Its instructions are in `prompts/system_prompt.md`, and `ARCHITECTURE.md` explains the method.
+
 ## Results
 
 The full run on all 250 chats:
