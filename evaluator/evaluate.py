@@ -24,20 +24,26 @@ def get_verdict(chat: str, tags: dict[str, str] = STARTING_TAGS) -> Verdict:
 def evaluate(chat, tags):
     """Return a Verdict, or the error if the call failed."""
     try:
-        return get_verdict(json.dumps(chat, ensure_ascii=False), tags)
+        verdict = get_verdict(json.dumps(chat, ensure_ascii=False), tags)
+        print(f"  {chat['chat_id']} done", flush=True)
+        return verdict
     except Exception as error:
+        print(f"  {chat['chat_id']} failed: {type(error).__name__}", flush=True)
         return error
 
 
-def evaluate_chats(chats):
+def evaluate_chats(chats, group_size=GROUP_SIZE):
     """Return the verdicts (or errors) in the same order as the chats, and the final tag list."""
     tags, results = dict(STARTING_TAGS), []
-    with ThreadPoolExecutor(max_workers=GROUP_SIZE) as pool:
-        for start in range(0, len(chats), GROUP_SIZE):
-            group = list(pool.map(lambda chat: evaluate(chat, tags), chats[start : start + GROUP_SIZE]))
-            for verdict in group:
+    with ThreadPoolExecutor(max_workers=group_size) as pool:
+        for start in range(0, len(chats), group_size):
+            group = chats[start : start + group_size]
+            print(f"Evaluating {start + 1}-{start + len(group)} of {len(chats)}: "
+                  f"{', '.join(chat['chat_id'] for chat in group)}", flush=True)
+            verdicts = list(pool.map(lambda chat: evaluate(chat, tags), group))
+            for verdict in verdicts:
                 if not isinstance(verdict, Exception):
                     add_new_tags(tags, verdict)
-            results += group
+            results += verdicts
     tags = merge_tags(tags, [result for result in results if not isinstance(result, Exception)])
     return results, tags

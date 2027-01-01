@@ -76,6 +76,18 @@ def formula_boxes(totals):
     return html
 
 
+def leaderboard(issues):
+    """The predicted issues, most chats first. Clicking a chat opens it in the list below."""
+    html = ""
+    for row in issues:
+        chats = "".join(f'<button class="text" data-open="{escape(chat_id)}">{escape(chat_id)}</button>' for chat_id in row["chats"])
+        html += (f'<div class="rank"><span class="soft">{row["rank"]}</span>'
+                 f'<div class="issue">{escape(row["tag"])}<small>{escape(row["meaning"])}</small></div>'
+                 f'<span data-name="Chats">{len(row["chats"])}</span><span data-name="Outcome failed">{row["failed"]}</span>'
+                 f'<div class="found">{chats}</div></div>')
+    return html or '<div class="nothing">No issues predicted.</div>'
+
+
 def wrong_fields(g):
     """The fields where predicted and expected differ, used by the filters."""
     if g is None:
@@ -205,17 +217,18 @@ def chat_row(result):
         f' data-{"".join("-" + c.lower() if c.isupper() else c for c in name)}="{escape(chr(10).join(values))}"'
         for name, values in data.items()
     )
-    return (f'<details{attributes}><summary class="row"><span class="arrow"></span>'
+    return (f'<details id="{escape(label["chat_id"])}"{attributes}><summary class="row"><span class="arrow"></span>'
             f'<span class="chat">{escape(label["chat_id"])}</span>{cells}</summary>{detail}</details>')
 
 
-def write_report(path, results, totals, skipped, model):
+def write_report(path, results, totals, issues, skipped, model):
     now = datetime.now().strftime("%d %b %Y, %H:%M")
     facts = {"Model": model, "Run": now, "Labeled": f"{len(results)} of {len(results) + skipped} chats"}
     page = TEMPLATE.substitute(
         about="".join(f"<span>{name}: {escape(text)}</span>" for name, text in facts.items()),
         scores=scoreboard(totals),
         formulas=formula_boxes(totals),
+        leaderboard=leaderboard(issues),
         chips=filter_chips(results),
         picks=filter_picks(results),
         rows="".join(chat_row(r) for r in results),

@@ -61,6 +61,7 @@ def merge_tags(tags, verdicts):
     }
     if not new_tags:
         return tags
+    print(f"Merging similar tags ({len(new_tags)} new)", flush=True)
     try:
         merges = find_merges(new_tags)
     except Exception as error:

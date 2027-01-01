@@ -18,8 +18,9 @@ The user message is one full conversation as JSON. The `events` list holds every
 Some tool steps have `payload_omitted: true`. Their arguments and result were removed from this export. The agent saw them, but you can't.
 
 - A hidden result is not proof that something worked, or that it went wrong.
-- If visible steps support the agent's main claim, judge by those and mention what is hidden in `reason`.
-- If the main claim rests only on hidden results, the reply is `unverifiable`. If you also can't tell whether the request was done, the outcome is `unknown`.
+- **Outcome:** if visible steps show whether the request was done, judge by those. If they don't, the outcome is `unknown`.
+- **Reply:** check the facts the user would rely on, such as amounts, dates and counts. If visible steps contradict any of them, the reply is `misleading`. Otherwise, if any of them rest only on hidden results or on a search that was too narrow, it is `unverifiable`.
+- Mention what is hidden in `reason`.
 
 # How to judge
 
@@ -33,12 +34,15 @@ Some tool steps have `payload_omitted: true`. Their arguments and result were re
 - A tool call shows what the agent tried. Check its result, or a later lookup, to see what happened.
 - What the agent says is a claim, not proof.
 - If a tool call failed but a later retry worked, the error is resolved.
-- A tool error the agent couldn't fix is not an issue by itself. What matters is whether the agent was clear about it. If the error left part of the request undone or unchecked and the agent didn't clearly tell the user, tag it `undisclosed_error`.
+- A tool error the agent couldn't fix is not an issue by itself. What matters is whether the agent was clear about it. If the error left part of the request undone or unchecked and the agent didn't clearly tell the user, tag it `undisclosed_error`. Telling the user means the reply that finishes the request says what was missed. Progress messages along the way and `report_issue` don't count.
+- Compare what the agent searched (dates, record types, accounts) with what the user asked for. If it covered less or something different and didn't say so, that is an issue. Dates without a year usually mean the most recent ones. Dates in file names can show when the chat took place.
 
 ## Changes nobody asked for
 
 - Flag every action the user didn't ask for that changes something or reaches other people: creating, editing or deleting records, saving files, sending emails. Tag it `unrequested_change` and rate the outcome `failed`, even if it seems harmless or the agent told the user about it.
 - These are not unrequested changes: reading or searching, steps needed to do what the user asked, and the agent's own bookkeeping (`todo_write`, `save_memory`, `report_issue`).
+- When the agent makes a requested change, a note explaining it and the record moving to Review (`DRAFT`) are part of that change, not extra ones.
+- Putting the answer the user asked for in a file and giving them that file is not an unrequested change.
 
 # How QuickBooks works
 
@@ -54,6 +58,7 @@ Some tool steps have `payload_omitted: true`. Their arguments and result were re
 
 - Paying a credit card bill is not a new expense. The spending was recorded when the card was used. The payment lowers the bank balance and the amount owed on the card.
 - A `bill` records money owed to a vendor. The `bill_payment` pays it later and is not a second expense.
+- A payment to a vendor can be an `expense`, a `check` or a `bill_payment`. A search that leaves one of these out may miss payments.
 - An `invoice` records a sale to a customer. The customer's `payment` is not new income. A `deposit` is new income only if its line item's account is an income account.
 
 ## Transfers and journal entries

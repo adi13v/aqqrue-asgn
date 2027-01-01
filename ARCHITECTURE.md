@@ -120,7 +120,7 @@ Every run starts with these five tags:
 
 The list grows during the run, in `evaluator/`:
 
-1. Chats run in groups of 10 (`GROUP_SIZE` in `config.py`).
+1. Chats run in groups of 10 (`GROUP_SIZE` in `config.py`). Override it for one run with `--group-size`, for example `uv run run_tests.py --group-size 1`.
 2. The evaluator uses a tag from the list if one fits. If none does, it creates a new tag and gives its meaning.
 3. New tags from one group are shown to the next group, so later chats can reuse them.
 4. After the last chat, one LLM call finds tags that mean the same (`merge_prompt.md`). Code then renames them in every verdict. The five starting tags are never replaced.
@@ -155,7 +155,7 @@ In a label, an issue is either one of the five starting tags or a short descript
 | Training | `labels/training_set.py` | run as often as needed while improving the prompt |
 | Golden | `labels/golden_set.py` | run once at the end, for the numbers in `report.md` |
 
-Each set has 10 chats, so one chat is worth 10 points. Look at which chats changed, not only the score.
+The training set has 15 chats and the golden set has 10, so one chat moves a score by about 7 or 10 points. Look at which chats changed, not only the score.
 
 ## Order of work
 

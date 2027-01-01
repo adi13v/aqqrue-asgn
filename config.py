@@ -1,14 +1,24 @@
 """Every setting in one place."""
 
+import os
 from pathlib import Path
 
-# The LLM, called through OpenRouter. The key is OPENROUTER_API_KEY in .env.
-MODEL = "anthropic/claude-haiku-5.5"
-BASE_URL = "https://openrouter.ai/api/v1"
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# Where the LLM runs: "openrouter" (default) or "anthropic". Set LLM_PROVIDER in .env to change it.
+# The key is OPENROUTER_API_KEY or ANTHROPIC_API_KEY, also in .env.
+PROVIDER = os.environ.get("LLM_PROVIDER") or "openrouter"
+MODELS = {"openrouter": "anthropic/claude-haiku-5.5", "anthropic": "claude-haiku-5-5"}
+if PROVIDER not in MODELS:
+    raise SystemExit(f"LLM_PROVIDER must be one of {', '.join(MODELS)}, not {PROVIDER}")
+MODEL = MODELS[PROVIDER]
+OPENROUTER_URL = "https://openrouter.ai/api/v1"
 MAX_TOKENS = 16000  # longest answer allowed per call
 
 # Evaluator
-GROUP_SIZE = 10  # chats that run at the same time, before their new tags are shared
+GROUP_SIZE = 3  # chats that run at the same time, before their new tags are shared (or use --group-size)
 MAX_EXAMPLES = 3  # examples per new tag, shown to the LLM that merges tags
 
 # Every run starts with these issue tags. The evaluator adds new ones during the run.

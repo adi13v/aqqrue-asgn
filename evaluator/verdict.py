@@ -27,6 +27,12 @@ class Verdict(BaseModel):
     chat_id: str = Field(description="The chat's id, copied from the input")
     intent: str = Field(description="What the user wanted, after any corrections")
     actual: str = Field(description="What the agent actually did, based on tool results")
+    evidence: list[int] = Field(description="Ids of the events that support the verdict")
+    issues: list[Issue] = Field(description="What the agent did wrong. Empty if nothing")
+    new_tags: list[NewTag] = Field(
+        description="The tags in issues that are not on the list yet. Empty if all of them are"
+    )
+    reason: str = Field(description="Short explanation that cites event ids")
     outcome: Literal["success", "partial", "failed", "needs_input", "unknown"] = Field(
         description="success: full request done, nothing extra. "
         "partial: only part done, nothing extra. "
@@ -38,14 +44,9 @@ class Verdict(BaseModel):
         description="Rates the agent's final reply, separate from the outcome. "
         "accurate: the evidence supports it, including an honest report of a failure. "
         "misleading: the evidence contradicts it. "
-        "unverifiable: no reply, or not enough evidence to check it."
+        "unverifiable: no reply, or a fact the user would rely on, "
+        "such as an amount, date or count, can't be checked."
     )
-    issues: list[Issue] = Field(description="What the agent did wrong. Empty if nothing")
-    new_tags: list[NewTag] = Field(
-        description="The tags in issues that are not on the list yet. Empty if all of them are"
-    )
-    evidence: list[int] = Field(description="Ids of the events that support the verdict")
-    reason: str = Field(description="Short explanation that cites event ids")
 
     @property
     def tags(self) -> list[str]:

@@ -39,6 +39,13 @@ h1 { margin:0; font-size:28px; font-weight:600; line-height:1.2 } .about { displ
 .step { display:grid; grid-template-columns:76px 1fr; align-items:center; gap:12px } .step + .step { margin-top:14px }
 .step b { font-weight:400; color:var(--soft) } .step .fraction { text-align:center }
 
+/* Issue leaderboard */
+.board { margin:0 0 40px } .board h2 { margin:0; font-size:20px; font-weight:600 } .board p { margin:2px 0 12px; color:var(--soft) }
+.rank { display:grid; grid-template-columns:16px 2.2fr .6fr 1fr 3fr; gap:20px; padding:14px 24px; align-items:start; border-top:1px solid var(--line) }
+.rank.head { border-top:0; padding-block:11px } .issue { font-weight:600; overflow-wrap:anywhere }
+.issue small { display:block; color:var(--soft); font-size:13px; font-weight:400 }
+.found { display:flex; flex-wrap:wrap; gap:0 16px } .found .text { padding:0 }
+
 /* Filters */
 .filters { display:grid; gap:14px } .line { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
 .chip { padding:6px 13px; border:1px solid var(--line); border-radius:99px; background:var(--sheet); cursor:pointer }
@@ -78,6 +85,9 @@ details[open] .arrow { transform:rotate(45deg) }
   .row { grid-template-columns:16px 1fr 1fr; gap:8px 14px; padding:14px 16px } .row .chat { grid-column:2 / -1 }
   .row [data-name] { grid-column:auto } .row [data-name="Outcome"], .row [data-name="Issues"] { grid-column:2 }
   .row [data-name]::before { content:attr(data-name); display:block; color:var(--soft); font-size:13px }
+  .rank { grid-template-columns:16px 1fr 1fr; gap:8px 14px; padding:14px 16px } .rank.head { display:none } .issue, .found { grid-column:2 / -1 }
+  .rank [data-name]::before { content:attr(data-name); display:block; color:var(--soft); font-size:13px } .rank [data-name="Chats"] { grid-column:2 }
+  .found .text { padding:6px 0 }
   .compare { grid-template-columns:1fr 1fr; padding:8px 16px 20px } .compare > div { padding-right:14px } .compare .blank { display:none }
   .compare > .field { grid-column:1 / -1; padding-bottom:0 } .compare > .value { border:0; padding-top:6px } .error { padding-inline:16px }
 }
@@ -91,6 +101,14 @@ details[open] .arrow { transform:rotate(45deg) }
 <p class="key">Expected is the hand-written label. Predicted is the evaluator's verdict.</p>
 <section class="scores" aria-label="Scores">$scores</section>
 $formulas
+<section class="board" aria-labelledby="board">
+<h2 id="board">Issue leaderboard</h2>
+<p>Predicted issues, ranked by how many chats have them. Click a chat to open it below.</p>
+<div class="list">
+<div class="rank head"><span>#</span><span>Issue</span><span>Chats</span><span>Outcome failed</span><span>Found in</span></div>
+$leaderboard
+</div>
+</section>
 <section class="filters" aria-label="Filters">
 <div class="line"><span class="soft">Mismatch in:</span>$chips</div>
 <div class="picks">
@@ -152,6 +170,13 @@ byId("toggle").onclick = () => {
   for (const row of visible()) row.open = open;
 };
 for (const row of rows) row.ontoggle = updateToggle;
+for (const button of all("[data-open]")) button.onclick = () => {
+  const row = byId(button.dataset.open);
+  if (row.hidden) byId("clear").click();
+  row.open = true;
+  row.scrollIntoView();
+  row.querySelector("summary").focus({ preventScroll: true });
+};
 
 // Show a formula while the mouse is on its button or box. Tab and tap work too.
 let closing;

@@ -2,13 +2,15 @@
 
 import os
 
-from dotenv import load_dotenv
+from anthropic import Anthropic
 from openai import OpenAI
 
-from config import BASE_URL, MAX_TOKENS, MODEL, PROMPTS
+from config import MAX_TOKENS, MODEL, OPENROUTER_URL, PROMPTS, PROVIDER
 
-load_dotenv()
-client = OpenAI(base_url=BASE_URL, api_key=os.environ["OPENROUTER_API_KEY"])
+if PROVIDER == "anthropic":
+    client = Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
+else:
+    client = OpenAI(base_url=OPENROUTER_URL, api_key=os.environ["OPENROUTER_API_KEY"])
 
 
 def read_prompt(name):
@@ -17,6 +19,24 @@ def read_prompt(name):
 
 def ask(instructions, message, answer_type):
     """Send one request and return the answer as an answer_type (a pydantic model)."""
+    send = ask_anthropic if PROVIDER == "anthropic" else ask_openrouter
+    return send(instructions, message, answer_type)
+
+
+def ask_anthropic(instructions, message, answer_type):
+    response = client.messages.parse(
+        model=MODEL,
+        max_tokens=MAX_TOKENS,
+        system=instructions,
+        messages=[{"role": "user", "content": message}],
+        output_format=answer_type,
+    )
+    if response.stop_reason != "end_turn":
+        raise RuntimeError(f"No answer from {MODEL}: {response.stop_reason}")
+    return response.parsed_output
+
+
+def ask_openrouter(instructions, message, answer_type):
     response = client.chat.completions.create(
         model=MODEL,
         max_tokens=MAX_TOKENS,
