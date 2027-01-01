@@ -1,8 +1,10 @@
-"""Grade the evaluator: compare its verdicts with our labels in labels/training_set.py.
+"""Grade the evaluator: compare its verdicts with our labels in labels/.
 
-Run with: uv run run_tests.py
+Training set: uv run run_tests.py
+Golden set: uv run run_tests.py --golden
 Run one chat at a time: uv run run_tests.py --group-size 1
-Prints the table and the issue leaderboard, and writes the details to output/grader_report.html.
+Prints the table and the issue leaderboard, and writes the details to an HTML page:
+output/training/report.html for the training set, output/golden/report.html for the golden set.
 """
 
 import argparse
@@ -12,12 +14,13 @@ from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
 
-from config import CHATS_FILE, GRADER_REPORT, GROUP_SIZE, MODEL
+from config import CHATS_FILE, GOLDEN_REPORT, TRAINING_REPORT, GROUP_SIZE, MODEL
 from evaluator.evaluate import evaluate_chats
 from evaluator.leaderboard import rank_issues
 from grader.grade import check_label, get_totals, grade
 from grader.match import match_by_meaning
 from grader.report import write_report
+from labels.golden_set import GOLDEN_SET
 from labels.training_set import TRAINING_SET
 
 HEADERS = ("chat", "outcome", "reply", "issues\nmatched", "issues\nextra", "evidence\nmatched", "evidence\nextra")
@@ -85,6 +88,7 @@ def print_leaderboard(issues):
 
 def read_options():
     parser = argparse.ArgumentParser(description="Compare the evaluator's verdicts with our labels.")
+    parser.add_argument("--golden", action="store_true", help="use the golden set instead of the training set")
     parser.add_argument("--group-size", type=int, default=GROUP_SIZE, metavar="N",
                         help="chats that run at the same time, before their new tags are shared (default: %(default)s)")
     options = parser.parse_args()
@@ -95,9 +99,13 @@ def read_options():
 
 def main():
     options = read_options()
-    labels = [label for label in TRAINING_SET if label["outcome"] and label["reply"]]
-    skipped = len(TRAINING_SET) - len(labels)
-    print(f"{len(labels)} labeled chats, {skipped} skipped (no label yet)\n")
+    if options.golden:
+        name, label_set, report = "Golden set", GOLDEN_SET, GOLDEN_REPORT
+    else:
+        name, label_set, report = "Training set", TRAINING_SET, TRAINING_REPORT
+    labels = [label for label in label_set if label["outcome"] and label["reply"]]
+    skipped = len(label_set) - len(labels)
+    print(f"{name}: {len(labels)} labeled chats, {skipped} skipped (no label yet)\n")
     if not labels:
         return
 
@@ -127,8 +135,8 @@ def main():
 
     print_results(results, totals)
     print_leaderboard(issues)
-    write_report(GRADER_REPORT, results, totals, issues, skipped, MODEL)
-    print(f"\nDetails: {GRADER_REPORT.as_uri()}")
+    write_report(report, name, results, totals, issues, skipped, MODEL)
+    print(f"\nDetails: {report.as_uri()}")
 
 
 if __name__ == "__main__":

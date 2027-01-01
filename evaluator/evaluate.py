@@ -25,6 +25,7 @@ def evaluate(chat, tags):
     """Return a Verdict, or the error if the call failed."""
     try:
         verdict = get_verdict(json.dumps(chat, ensure_ascii=False), tags)
+        verdict.chat_id = chat["chat_id"]  # never rely on the LLM to copy it
         print(f"  {chat['chat_id']} done", flush=True)
         return verdict
     except Exception as error:
@@ -32,18 +33,28 @@ def evaluate(chat, tags):
         return error
 
 
-def evaluate_chats(chats, group_size=GROUP_SIZE):
-    """Return the verdicts (or errors) in the same order as the chats, and the final tag list."""
-    tags, results = dict(STARTING_TAGS), []
+def evaluate_chats(chats, group_size=GROUP_SIZE, saved=None, save=None):
+    """Return the verdicts (or errors) in the same order as the chats, and the final tag list.
+
+    saved is {chat id: Verdict} from an earlier run, and those chats are not evaluated again.
+    save is called with each new verdict, before its tags are merged.
+    """
+    tags, results = dict(STARTING_TAGS), dict(saved or {})
+    for verdict in results.values():
+        add_new_tags(tags, verdict)
+    todo = [chat for chat in chats if chat["chat_id"] not in results]
     with ThreadPoolExecutor(max_workers=group_size) as pool:
-        for start in range(0, len(chats), group_size):
-            group = chats[start : start + group_size]
-            print(f"Evaluating {start + 1}-{start + len(group)} of {len(chats)}: "
+        for start in range(0, len(todo), group_size):
+            group = todo[start : start + group_size]
+            print(f"Evaluating {start + 1}-{start + len(group)} of {len(todo)}: "
                   f"{', '.join(chat['chat_id'] for chat in group)}", flush=True)
             verdicts = list(pool.map(lambda chat: evaluate(chat, tags), group))
-            for verdict in verdicts:
+            for chat, verdict in zip(group, verdicts):
                 if not isinstance(verdict, Exception):
                     add_new_tags(tags, verdict)
-            results += verdicts
+                    if save:
+                        save(verdict)
+                results[chat["chat_id"]] = verdict
+    results = [results[chat["chat_id"]] for chat in chats]
     tags = merge_tags(tags, [result for result in results if not isinstance(result, Exception)])
     return results, tags

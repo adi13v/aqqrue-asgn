@@ -6,12 +6,12 @@ It tells us what to fix in the evaluator's prompt, and gives the agreement numbe
 Three names used in this doc:
 
 - **Agent**: Aqqrue's assistant, the one in the chats.
-- **Evaluator**: the LLM that reads a chat and writes a verdict on the agent. The model is set in `config.py`, and its instructions are in `prompts/system_prompt.md`.
+- **Evaluator**: the LLM that reads a chat and writes a verdict on the agent. The model and how hard it thinks (`EFFORT`) are set in `config.py`, and its instructions are in `prompts/system_prompt.md`.
 - **Grader**: code that compares the evaluator's verdict with our label. It uses an LLM for one thing only: matching issues that have different names.
 
 **Expected** means our hand-written label. **Predicted** means the evaluator's verdict.
 
-Run it with `uv run run_tests.py`. It prints the scores in the terminal and links to `output/grader_report.html`,
+Run it with `uv run run_tests.py`, or `uv run run_tests.py --golden` for the golden set. It prints the scores in the terminal and links to an HTML page in `output/`,
 which shows expected next to predicted for every chat. That page has client data, so it stays local.
 
 ## Files
@@ -19,12 +19,16 @@ which shows expected next to predicted for every chat. That page has client data
 ```
 config.py            every setting: model, group size, starting tags, file paths
 llm.py               sends one request to the LLM
+run_evaluation.py    command: evaluate every chat in a file
 run_tests.py         command: grade the evaluator
 
 evaluator/           judges chats
   evaluate.py        runs the chats in groups
   tags.py            grows the tag list and merges similar tags
   verdict.py         the verdict format
+  leaderboard.py     ranks issues by the number of chats
+  report.py          writes the HTML report of a full run
+  report_template.html
 
 grader/              checks verdicts against our labels
   grade.py           compares one chat and averages the totals
@@ -43,6 +47,9 @@ labels/              our hand-written verdicts
 
 data/                client chats, never committed
 output/              generated files
+  evaluation/        full runs, one folder per input file
+  golden/            test on the golden set
+  training/          test on the training set
 ```
 
 ## How it works
@@ -123,7 +130,7 @@ Every run starts with these five tags:
 
 The list grows during the run, in `evaluator/`:
 
-1. Chats run in groups of 10 (`GROUP_SIZE` in `config.py`). Override it for one run with `--group-size`, for example `uv run run_tests.py --group-size 1`.
+1. Chats run in groups (`GROUP_SIZE` in `config.py`). Override it for one run with `--group-size`, for example `uv run run_tests.py --group-size 1`.
 2. The evaluator uses a tag from the list if one fits. If none does, it creates a new tag and gives its meaning.
 3. New tags from one group are shown to the next group, so later chats can reuse them.
 4. After the last chat, one LLM call finds tags that mean the same (`merge_prompt.md`). Code then renames them in every verdict. The five starting tags are never replaced. The same call explains what went wrong for each issue, covering everything merged into it. The leaderboard shows these explanations. Matching expected and predicted issues still uses the fixed meanings of the starting tags.
@@ -156,13 +163,26 @@ In a label, an issue is either one of the five starting tags or a short descript
 | Set | File | Used for |
 |---|---|---|
 | Training | `labels/training_set.py` | run as often as needed while improving the prompt |
-| Golden | `labels/golden_set.py` | run once at the end, for the numbers in `report.md` |
+| Golden | `labels/golden_set.py` | the numbers in `report.md` |
 
-The training set has 15 chats and the golden set has 10, so one chat moves a score by about 7 or 10 points. Look at which chats changed, not only the score.
+The training set has 25 chats and the golden set has 10, so one chat moves a score by 4 or 10 points. Look at which chats changed, not only the score.
 
 ## Order of work
 
-1. Label the training and golden sets by hand.
+1. Label the training and golden sets.
 2. Run the grader on the training set, fix the prompt, and repeat.
-3. Run the grader on the golden set once.
+3. Run the grader on the golden set (`uv run run_tests.py --golden`).
 4. Final run: run all 250 chats and write `results.jsonl` and `report.md`.
+
+## The final run
+
+```
+uv run run_evaluation.py data/Test-Chats.jsonl
+```
+
+It evaluates every chat in the file, merges similar tags and writes its files to a folder named after the input file, here `output/evaluation/Test-Chats/`:
+
+- `results.jsonl`: one verdict per chat, with the fields from the README.
+- `report.html`: the totals, the issues and the chats that need human review. A chat needs review if its outcome is `unknown` or its reply is `unverifiable`. What evidence is missing comes from the evaluator's `reason`, without another LLM call.
+
+Each verdict is saved in `detailed_results_<code>.jsonl` in the same folder after its group finishes. It has two fields that `results.jsonl` doesn't: why each issue was tagged, and the meaning of new tags. Running the same command again reuses the saved verdicts, so it only evaluates what is missing. Saved verdicts are not reused if the chats, prompt, starting tags, verdict format, model or effort changed. Use `--fresh` to evaluate every chat again.

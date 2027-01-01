@@ -3,7 +3,7 @@ data/
 Test-Chats.jsonl
 hello.json
 rough.json
-grader_report.html
+output/
 
 .DS_Store
 

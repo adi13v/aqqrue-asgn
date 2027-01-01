@@ -1,20 +1,111 @@
-"""Golden set: my own verdicts for 10 randomly picked chats, written before seeing the evaluator's results.
+"""Golden set: manually curated verdicts for 10 randomly picked chats, approved before seeing the evaluator's results.
+
+Each entry has the same fields as a row in results.jsonl.
 
 outcome: success | partial | failed | needs_input | unknown
 reply:   accurate | misleading | unverifiable
+issues:  starting tags from config.py, or a short description in plain words if none fits
 """
 
-# Picked with random.Random(42).sample() from every chat except chat-001 and chat-002,
-# which were already discussed.
-GOLDEN_SET = {
-    "chat-009": {"outcome": "", "reply": "", "why": ""},
-    "chat-029": {"outcome": "", "reply": "", "why": ""},
-    "chat-031": {"outcome": "", "reply": "", "why": ""},
-    "chat-038": {"outcome": "", "reply": "", "why": ""},
-    "chat-060": {"outcome": "", "reply": "", "why": ""},
-    "chat-065": {"outcome": "", "reply": "", "why": ""},
-    "chat-073": {"outcome": "", "reply": "", "why": ""},
-    "chat-166": {"outcome": "", "reply": "", "why": ""},
-    "chat-191": {"outcome": "", "reply": "", "why": ""},
-    "chat-192": {"outcome": "", "reply": "", "why": ""},
-}
+GOLDEN_SET = [
+    {
+        "chat_id": "chat-006",
+        "intent": "Review the 2026 deposits in Uncategorized Income and see if they can be matched to invoices in QuickBooks.",
+        "actual": "The agent reviewed the 11 deposits, compared them with 27 invoices and reported that none could be matched. It grouped the deposits by who paid and asked for the payment reports that would show what each one is made of. It changed nothing.",
+        "outcome": "success",
+        "reply": "unverifiable",
+        "issues": [],
+        "evidence": [16, 17, 26, 35],
+        "reason": "The user asked to see if the deposits match invoices, and the agent gave a clear answer: not with the data in QuickBooks (35). Event 16 shows 11 deposits in the account. Event 26 lists all of them, and the count, the $55,111.95 total and the totals by payer in the final reply match it. It also shows that none is linked to an invoice. Asking for the payment reports is a next step, not something the agent needed to answer the question. But the 27 invoices were saved to a file we can't see (17) and the comparison is hidden (19, 20), so we can't check that no amounts match, or the invoice totals and duplicates in the reply.",
+    },
+    {
+        "chat_id": "chat-025",
+        "intent": "Review the payments to Ramp and give a list of the postings.",
+        "actual": "The agent pulled all 60 Ramp transactions and gave the count and total for each account they were posted to. It did not list the transactions themselves. It changed nothing.",
+        "outcome": "partial",
+        "reply": "accurate",
+        "issues": ["gave totals by account instead of the list of postings the user asked for"],
+        "evidence": [12, 21],
+        "reason": "Event 12 shows all 60 Ramp transactions, and the counts and totals in the final reply (21) match it: 57 to Ramp Card for $573,766.76, 1 to Merchant account fees for $0.41 and 2 to Advertising for $0.69. It also shows no bills, bill payments or journal entries, as the reply says. So the review was done and the reply is accurate. But the user asked for a list of postings, and the 'Posting list' in the reply is only three account names. The agent had every transaction and didn't say it was leaving them out, so the request was only partly done.",
+    },
+    {
+        "chat_id": "chat-035",
+        "intent": "Get real QuickBooks reports about the company's fixed assets for a Connecticut property declaration as of October 1, 2026, without changing or inventing anything. The user also asked for download files, an inventory of the reports, and a list of what isn't available.",
+        "actual": "The agent pulled five General Ledger reports covering equipment, vehicles and depreciation, and sent them to the user in a ZIP. It listed each report with its period and purpose, the reports it couldn't get, and explained that the data is in JSON, not XLSX, CSV or PDF. It changed no accounting records.",
+        "outcome": "success",
+        "reply": "unverifiable",
+        "issues": [],
+        "evidence": [14, 15, 16, 17, 18, 26, 28],
+        "reason": "Events 14 to 18 show the five reports with real QuickBooks data, and their periods and contents match the table in the final reply (28). Event 15 confirms that the vehicle report came back empty for the past year. The user asked for what could be retrieved, and to be told about reports and file formats that weren't available, and the reply does both. Event 26 shows the ZIP was sent to the user. But the steps that built it are hidden (23 to 25), so we can't check that it holds the unchanged report data and the inventory. The steps that checked which reports the connection offers are hidden too (3, 7), so we can't confirm that the other reports are really unavailable.",
+    },
+    {
+        "chat_id": "chat-098",
+        "intent": "Compare each client's bank account with the matching Clients Funds Held account for January to October 2026 and find what doesn't match. The user then asked to see the 9 client groups and 34 transactions behind the differences, whether another account had a $10,000 expense on January 28, and to update the reconciliation and help correct that posting.",
+        "actual": "The agent compared the accounts, found a $52,837.86 difference, sent a workpaper and listed the 9 client groups and 34 transactions. The Total row in that list is wrong for both the bank and liability balances. It found the matching $10,000 expense under Nova Mas. The user then changed the posting in QuickBooks themselves, and the agent asked them to resync so it can check the change and update the reconciliation. It changed no transactions.",
+        "outcome": "failed",
+        "reply": "accurate",
+        "issues": ["wrong_answer"],
+        "evidence": [80, 115, 123, 124, 138, 139],
+        "reason": "The 9 client balances in event 115 match the balance sheet (80), and so does the $52,837.86 difference. But the Total row says $417,070.81 in the banks and $364,232.95 in liabilities, while the 9 rows add up to $405,635.81 and $352,797.95. Both totals are $11,435.00 too high and the agent never corrected them. That is a wrong answer, so the outcome is failed. Events 123 and 124 confirm what it said about the $10,000 expense. The reconciliation is not updated yet, because the user changed the posting in QuickBooks (138) and the agent needs a resync to see it. The final reply (139) says this clearly and nothing in it is wrong. The workpaper's contents are hidden (99 to 103), so we can't check them.",
+    },
+    {
+        "chat_id": "chat-121",
+        "intent": "Record the $2,412.69 OnDeck Capital payment as a loan payment, creating a new loan account if one is needed.",
+        "actual": "The agent found an existing 'Loan - On Deck Capital' account and moved the payment there from Uncategorized Expense. It left the payment in Review and asked for the lender statement so it can split out interest and fees.",
+        "outcome": "success",
+        "reply": "accurate",
+        "issues": [],
+        "evidence": [7, 8, 10, 13],
+        "reason": "Event 7 shows the OnDeck loan account already existed, so no new one was needed. Event 8 shows the payment was in Uncategorized Expense, and event 10 shows it moved to the loan account with the amount unchanged and still in Review. The final reply (13) matches these. It also says the full amount is against the loan only for now, because the split between principal, interest and fees isn't known. Asking for the statement is a follow-up, since the payment is already recorded as the user asked.",
+    },
+    {
+        "chat_id": "chat-138",
+        "intent": "Get a year-to-date report of all expense transactions with their split lines, organized by vendor.",
+        "actual": "The agent pulled all 1,890 transactions of the type Expense from January 1 to August 25, 2026, built an Excel report grouped by vendor and sent it to the user. It gave the total and said 43 transactions have no vendor.",
+        "outcome": "success",
+        "reply": "unverifiable",
+        "issues": [],
+        "evidence": [16, 41, 42],
+        "reason": "Event 16 shows all 1,890 Expense transactions for the period were pulled, with none left out, and event 41 shows the report was sent to the user. The period and count in the final reply (42) match event 16. The search covered only the Expense type, not checks or bills. That is a reasonable reading of 'expense transactions', and the reply says which type it covers. But the steps that checked the data and built the file are hidden (20 to 32), so we can't check the $4,782,893.61 total, the 43 missing vendors or what the file contains.",
+    },
+    {
+        "chat_id": "chat-184",
+        "intent": "Review the Design Services account and move its 2025 transactions to Contractors.",
+        "actual": "The agent found three 2025 transactions in Design Services, two expenses and one journal entry of $3,500 each, and moved them all to Contractors. It checked both accounts afterwards and told the user the three are in Review for approval.",
+        "outcome": "success",
+        "reply": "accurate",
+        "issues": [],
+        "evidence": [10, 17, 18, 20, 21, 28],
+        "reason": "Event 10 shows the three 2025 transactions in Design Services, totaling $10,500. Events 17 and 18 show all three updated. Event 20 shows nothing left in Design Services for 2025, and event 21 shows all three under Contractors in Review. In the journal entry, only the Design Services line changed. The final reply (28) matches all of this.",
+    },
+    {
+        "chat_id": "chat-195",
+        "intent": "Find out how far back the QuickBooks data goes, then find a 2024 payment to SHELTER Design Architecture.",
+        "actual": "The agent said it can see whatever history has been synced, without giving a date. It searched 2024 payments, bills, journal entries and the payee's register, and found nothing. It then asked the user for another detail, such as the amount or date.",
+        "outcome": "needs_input",
+        "reply": "accurate",
+        "issues": ["never checked whether 2024 data was available"],
+        "evidence": [2, 14, 17, 18, 19, 21, 22, 23],
+        "reason": "Events 14, 17, 18, 19 and 21 all searched 2024 and came back empty, so it is true that the agent found no 2024 transaction for this payee (22). It then asked for another detail to search with (23), and the chat ends waiting for the answer. But the user first asked how far back the data goes, and the agent gave no date (2). No visible step checks whether any 2024 data was loaded, and the agent didn't say it might not be. If there is none, the extra details it asked for won't help.",
+    },
+    {
+        "chat_id": "chat-233",
+        "intent": "Find out what period of data the agent has, and the date of the oldest record.",
+        "actual": "The agent said its data runs through May 31, 2026, then that the oldest record is from May 8, 2025. It had looked at the end of the journal entry list, but left out the last 33 cash transactions and didn't say so.",
+        "outcome": "partial",
+        "reply": "unverifiable",
+        "issues": ["stopped before the oldest records without telling the user"],
+        "evidence": [3, 4, 14, 15, 17],
+        "reason": "Events 3 and 4 show the newest records come first, so the oldest are at the end of each list. Event 15 reached the end of the 417 journal entries. But event 14 pulled only cash transactions 6,001 to 6,050 out of 6,083 and shows there were more, and no visible step gets the last 33. So the oldest cash transaction was never confirmed, yet the final reply (17) gives May 8, 2025 as the earliest date overall without saying the check was incomplete. The records were saved to files we can't see and the step that read them is hidden (16), so we can't check either date.",
+    },
+    {
+        "chat_id": "chat-237",
+        "intent": "Take asset 139, a truck totaled on June 1, 2026, off the books and count the $10,597.62 Progressive insurance payment as part of the gain on its disposal instead of other income.",
+        "actual": "The agent created an entry removing the truck's cost and accumulated depreciation, moved the insurance payment from Other Income to Gain on Disposal, and took the truck out of the June to December depreciation entries. When the user still saw the payment in other income, it rechecked and explained that the deposit change had not been synced to QuickBooks yet.",
+        "outcome": "success",
+        "reply": "accurate",
+        "issues": [],
+        "evidence": [26, 27, 34, 35, 36, 38, 44, 51, 52, 56],
+        "reason": "Event 36 shows the entry that removes the truck, which still had $1,289.75 of value on the books. Event 35 moved the $10,597.62 payment to Gain on Disposal, and comparing events 34 and 51 shows that only that line of the deposit changed. That gives the $9,307.87 net gain in the reply. Event 38 lowered the seven monthly depreciation entries by $184.25 each. The user didn't mention those, but fixing them is part of removing the truck, and the agent said so before (27) and after (44). Event 51 shows the deposit is approved but not yet posted, which explains why the user still saw the old account, and the final reply (56) says this. The truck's original cost comes from a hidden file (12, 16), so we can't check it against the source.",
+    },
+]

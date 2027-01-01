@@ -221,9 +221,9 @@ def chat_row(result):
             f'<span class="chat">{escape(label["chat_id"])}</span>{cells}</summary>{detail}</details>')
 
 
-def write_report(path, results, totals, issues, skipped, model):
+def write_report(path, name, results, totals, issues, skipped, model):
     now = datetime.now().strftime("%d %b %Y, %H:%M")
-    facts = {"Model": model, "Run": now, "Labeled": f"{len(results)} of {len(results) + skipped} chats"}
+    facts = {"Chats": name, "Model": model, "Run": now, "Labeled": f"{len(results)} of {len(results) + skipped} chats"}
     page = TEMPLATE.substitute(
         about="".join(f"<span>{name}: {escape(text)}</span>" for name, text in facts.items()),
         scores=scoreboard(totals),
@@ -233,5 +233,5 @@ def write_report(path, results, totals, issues, skipped, model):
         picks=filter_picks(results),
         rows="".join(chat_row(r) for r in results),
     )
-    path.parent.mkdir(exist_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(page, encoding="utf-8")

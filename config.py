@@ -16,6 +16,7 @@ if PROVIDER not in MODELS:
 MODEL = MODELS[PROVIDER]
 OPENROUTER_URL = "https://openrouter.ai/api/v1"
 MAX_TOKENS = 16000  # longest answer allowed per call
+EFFORT = "medium"  # how hard the model thinks: low, medium, high, xhigh or max
 
 # Evaluator
 GROUP_SIZE = 3  # chats that run at the same time, before their new tags are shared (or use --group-size)
@@ -34,4 +35,7 @@ STARTING_TAGS = {
 ROOT = Path(__file__).resolve().parent
 PROMPTS = ROOT / "prompts"
 CHATS_FILE = ROOT / "data" / "Test-Chats.jsonl"
-GRADER_REPORT = ROOT / "output" / "grader_report.html"  # has client data, keep local
+OUTPUT = ROOT / "output"  # has client data, keep local
+EVALUATION = OUTPUT / "evaluation"  # one folder per input file
+GOLDEN_REPORT = OUTPUT / "golden" / "report.html"
+TRAINING_REPORT = OUTPUT / "training" / "report.html"

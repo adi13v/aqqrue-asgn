@@ -5,7 +5,7 @@ import os
 from anthropic import Anthropic
 from openai import OpenAI
 
-from config import MAX_TOKENS, MODEL, OPENROUTER_URL, PROMPTS, PROVIDER
+from config import EFFORT, MAX_TOKENS, MODEL, OPENROUTER_URL, PROMPTS, PROVIDER
 
 if PROVIDER == "anthropic":
     client = Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
@@ -30,6 +30,7 @@ def ask_anthropic(instructions, message, answer_type):
         system=instructions,
         messages=[{"role": "user", "content": message}],
         output_format=answer_type,
+        output_config={"effort": EFFORT},
     )
     if response.stop_reason != "end_turn":
         raise RuntimeError(f"No answer from {MODEL}: {response.stop_reason}")
@@ -53,6 +54,7 @@ def ask_openrouter(instructions, message, answer_type):
             },
         },
         extra_body={
+            "reasoning": {"effort": EFFORT},
             "provider": {
                 "require_parameters": True,  # only providers that enforce the schema
                 "data_collection": "deny",  # chats are client records

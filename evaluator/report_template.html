@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evaluation report</title>
+<style>
+:root { --page:#eef1f4; --sheet:#fff; --ink:#1a232d; --soft:#586573; --line:#d6dce2; --act:#24539b; --act-bg:#e4ecf8 }
+@media (prefers-color-scheme: dark) {
+  :root { --page:#1a1e23; --sheet:#22272e; --ink:#e9edf1; --soft:#a0abb7; --line:#39414b; --act:#9dbdf5; --act-bg:#2c3a52 } }
+* { box-sizing:border-box }
+body { margin:0; background:var(--page); color:var(--ink); font:15px/1.5 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif }
+main { max-width:1120px; margin:0 auto; padding:40px 20px 96px }
+:focus-visible { outline:2px solid var(--act); outline-offset:2px }
+h1 { margin:0; font-size:28px; font-weight:600; line-height:1.2 }
+h2 { margin:0; font-size:20px; font-weight:600 } h3 { margin:28px 0 10px; font-size:16px; font-weight:600 }
+.about { display:flex; flex-wrap:wrap; gap:2px 28px; margin:8px 0 0; color:var(--soft) }
+.soft, .lead { color:var(--soft) } .lead { margin:2px 0 12px; max-width:75ch }
+section { margin-top:40px } .sheet { background:var(--sheet); border-radius:12px }
+
+/* Counts */
+.scores { display:grid; grid-template-columns:1fr 1.5fr 1.5fr; margin-top:24px }
+.score { padding:20px 24px 22px } .score + .score { border-left:1px solid var(--line) }
+.score h2 { margin:0 0 6px; font-size:15px } .score p { margin:10px 0 0; color:var(--soft); font-size:13px }
+.number { font-size:34px; line-height:1.15; font-weight:600 }
+.count { display:grid; grid-template-columns:96px 1fr 32px 40px; gap:10px; align-items:center; padding:3px 0 }
+.count b, .count .soft { text-align:right; font-variant-numeric:tabular-nums }
+.bar { height:8px; border-radius:4px; background:var(--act-bg); overflow:hidden } .bar i { display:block; height:100%; background:var(--act) }
+
+/* Issues and chats to review */
+.row { display:grid; gap:4px 20px; padding:14px 24px; border-top:1px solid var(--line); align-items:start; overflow-wrap:anywhere }
+.row.head { border-top:0; padding-block:11px; color:var(--soft); font-size:13px }
+.issue { grid-template-columns:20px 2.2fr 56px 3fr } .review { grid-template-columns:90px 100px 110px 1fr }
+.id { white-space:nowrap } .name { font-weight:600 } .name small { display:block; color:var(--soft); font-size:13px; font-weight:400 }
+details { grid-column:2 / -1 } summary { width:fit-content; padding:4px 0; color:var(--act); cursor:pointer } summary:hover { text-decoration:underline }
+dl { display:grid; grid-template-columns:90px 1fr; gap:6px 20px; margin:6px 0 4px } dt { font-weight:600 } dd { margin:0; max-width:85ch }
+
+@media (max-width: 860px) { .scores { grid-template-columns:1fr } .score + .score { border-left:0; border-top:1px solid var(--line) } }
+@media (max-width: 680px) {
+  main { padding:28px 16px 64px } .row { padding:14px 16px } .row.head { display:none } .row.head + .row { border-top:0 }
+  .issue { grid-template-columns:20px 1fr } .issue > * { grid-column:2 } .issue > :first-child { grid-column:1 }
+  .review { grid-template-columns:auto auto 1fr } .review > :last-child { grid-column:1 / -1 }
+  [data-name]::before { content:attr(data-name) ": "; color:var(--soft) } dl { grid-template-columns:1fr; gap:0 } dd { margin-bottom:10px }
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Evaluation report</h1>
+<p class="about">$about</p>
+<div class="scores sheet">$scores</div>
+<section>
+<h2>Issues</h2>
+<p class="lead">$issues_lead</p>
+<div class="sheet">$issues</div>
+</section>
+<section>
+<h2>Chats that need human review</h2>
+<p class="lead">$review_lead</p>
+$review
+</section>
+</main>
+</body>
+</html>
