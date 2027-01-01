@@ -64,6 +64,7 @@ details[open] .arrow { transform:rotate(45deg) }
 .compare > .top { border:0; color:var(--soft); font-size:13px; padding-bottom:6px }
 .compare > .note { grid-column:1 / -1; border:0; padding:26px 0 8px; font-weight:600 }
 .field { font-weight:600 } .result { color:var(--soft); font-size:13px; font-weight:400 }
+.value small { display:block; color:var(--soft); font-size:13px }
 .result small { display:block; padding-left:16px; font-size:13px } .result .mark { width:16px } .error { padding:12px 24px 22px 60px; overflow-wrap:anywhere }
 .nothing { padding:36px 24px; border-top:1px solid var(--line); text-align:center }
 
@@ -117,7 +118,7 @@ function update() {
   const wrong = chips.filter(pressed).map(chip => chip.value);
   const word = search.value.trim().toLowerCase();
   for (const row of rows) {
-    const has = (name, value) => row.dataset[name].split(" ").includes(value);
+    const has = (name, value) => row.dataset[name].split("\n").includes(value);
     row.hidden = !(wrong.every(value => has("wrong", value)) &&
       picks.every(pick => !pick.value || has(pick.name, pick.value)) &&
       row.textContent.toLowerCase().includes(word));

@@ -1,4 +1,5 @@
 # Aqqrue production chat data (client records) - keep local
+data/
 Test-Chats.jsonl
 hello.json
 rough.json
@@ -9,5 +10,6 @@ grader_report.html
 # API keys
 .env
 
-# Python cache
+# Python
 __pycache__/
+.venv/

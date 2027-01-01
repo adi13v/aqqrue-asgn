@@ -5,6 +5,7 @@ Each entry has the same fields as a row in results.jsonl.
 
 outcome: success | partial | failed | needs_input | unknown
 reply:   accurate | misleading | unverifiable
+issues:  starting tags from config.py, or a short description in plain words if none fits
 """
 
 # Picked with random.Random(43).sample() from every chat except the golden set,
@@ -26,9 +27,9 @@ TRAINING_SET = [
         "actual": "The agent searched the inbox, opened two emails, failed to open a third, and saved one PDF to Receipts without being asked. The search results, emails and PDF contents are hidden.",
         "outcome": "failed",
         "reply": "unverifiable",
-        "issues": ["unrequested_change", "unresolved_tool_error"],
-        "evidence": [9, 16, 18],
-        "reason": "The user only asked to find receipts (1), but the agent also saved a PDF to Receipts (15, 16), and event 18 shows the saved file. That is an unrequested change, so the outcome is failed. Reading one email failed (9) and was never retried. The reply is unverifiable because the PDF contents (12) and emails (7, 8) are hidden, so the date, card and total in event 21 can't be checked.",
+        "issues": ["unrequested_change", "undisclosed_error"],
+        "evidence": [9, 16, 18, 19, 21],
+        "reason": "The user only asked to find receipts (1), but the agent also saved a PDF to Receipts (15, 16), and event 18 shows the saved file. That is an unrequested change, so the outcome is failed. The agent found three Craftcloud emails (6) but couldn't open one of them (9). It called that email unrelated (19), and the final reply (21) doesn't mention it, so the user wasn't clearly told. The reply is unverifiable because the PDF contents (12) and emails (7, 8) are hidden, so the date, card and total in event 21 can't be checked.",
     },
     {
         "chat_id": "chat-043",

@@ -107,7 +107,7 @@ def filter_values(result):
         "predictedOutcome": ("Predicted outcome", [verdict.outcome] if graded else []),
         "expectedReply": ("Expected reply", [label["reply"]]),
         "predictedReply": ("Predicted reply", [verdict.reply] if graded else []),
-        "tags": ("Issue tag", sorted({*label["issues"], *(verdict.issues if graded else [])})),
+        "tags": ("Issue tag", sorted({*label["issues"], *(verdict.tags if graded else [])})),
     }
 
 
@@ -140,39 +140,49 @@ def evidence_text(g):
     return mark(not (g["missed_ids"] or g["made_up_ids"])) + f"{matched}<small>{g['extra_ids']} extra</small>"
 
 
-def evidence_notes(g):
-    notes = [("Missed", g["missed_ids"]), ("Not in this chat", g["made_up_ids"])]
-    return "".join(f"<small>{name}: {', '.join(map(str, ids))}</small>" for name, ids in notes if ids)
+def events(ids):
+    return f"{'event' if len(ids) == 1 else 'events'} {', '.join(map(str, ids))}"
+
+
+def note(name, ids):
+    return f"<small>{name}: {events(ids)}</small>" if ids else ""
 
 
 def comparison(label, verdict, g):
     def field(name, result=""):
         return f'<div class="field">{name}<div class="result">{result}</div></div>'
 
-    def value(content):
-        if isinstance(content, list):
-            separator = ", " if all(isinstance(x, int) for x in content) else "<br>"
-            content = separator.join(escape(str(x)) for x in content)
-        else:
-            content = escape(content)
-        return f'<div class="value">{content or "<span class=soft>None</span>"}</div>'
+    def value(html, note=""):
+        return f'<div class="value">{html or "<span class=soft>None</span>"}{note}</div>'
 
     def same(ok):
         return mark(ok) + ("Match" if ok else "Mismatch")
 
-    predicted_tags = [f"other: {verdict.other_issue}" if tag == "other" and verdict.other_issue else tag
-                  for tag in sorted(set(verdict.issues))]
+    def predicted_tag(tag):
+        lines = [issue.why for issue in verdict.issues if issue.tag == tag]
+        if g["new_tags"].get(tag):
+            lines.append(f"New tag: {g['new_tags'][tag]}")
+        if tag in g["same_meaning"]:
+            lines.append(f"Same meaning as: {g['same_meaning'][tag]}")
+        return f"<div>{escape(tag)}{''.join(f'<small>{escape(line)}</small>' for line in lines)}</div>"
+
     rows = [
-        ("Outcome", same(g["outcome"]), label["outcome"], verdict.outcome),
-        ("Reply", same(g["reply"]), label["reply"], verdict.reply),
-        ("Issues", issues_text(g), sorted(set(label["issues"])), predicted_tags),
-        ("Evidence", evidence_text(g) + evidence_notes(g), sorted(set(label["evidence"])), sorted(set(verdict.evidence))),
+        ("Outcome", same(g["outcome"]), escape(label["outcome"]), escape(verdict.outcome)),
+        ("Reply", same(g["reply"]), escape(label["reply"]), escape(verdict.reply)),
+        ("Issues", issues_text(g), "".join(f"<div>{escape(issue)}</div>" for issue in sorted(set(label["issues"]))),
+         "".join(predicted_tag(tag) for tag in sorted(verdict.tags))),
     ]
+    expected_ids, predicted_ids = sorted(set(label["evidence"])), sorted(set(verdict.evidence))
+    extra_ids = [i for i in predicted_ids if i not in expected_ids]
     html = '<div class="top blank"></div><div class="top">Expected</div><div class="top">Predicted</div>'
     html += "".join(field(name, result) + value(expected) + value(predicted) for name, result, expected, predicted in rows)
+    html += field("Evidence", evidence_text(g))
+    html += value(events(expected_ids).capitalize() if expected_ids else "", note("Not predicted", g["missed_ids"]))
+    html += value(events(predicted_ids).capitalize() if predicted_ids else "",
+                  note("Not expected", extra_ids) + note("Not in this chat", g["made_up_ids"]))
     html += '<div class="note">Not graded</div>'
     for name in ("intent", "actual", "reason"):
-        html += field(name.capitalize()) + value(label[name]) + value(getattr(verdict, name))
+        html += field(name.capitalize()) + value(escape(label[name])) + value(escape(getattr(verdict, name)))
     return f'<div class="compare">{html}</div>'
 
 
@@ -192,7 +202,7 @@ def chat_row(result):
         detail = comparison(label, verdict, g)
     data = {"wrong": wrong_fields(g), **{name: values for name, (_, values) in filter_values(result).items()}}
     attributes = "".join(
-        f' data-{"".join("-" + c.lower() if c.isupper() else c for c in name)}="{escape(" ".join(values))}"'
+        f' data-{"".join("-" + c.lower() if c.isupper() else c for c in name)}="{escape(chr(10).join(values))}"'
         for name, values in data.items()
     )
     return (f'<details{attributes}><summary class="row"><span class="arrow"></span>'
@@ -210,4 +220,5 @@ def write_report(path, results, totals, skipped, model):
         picks=filter_picks(results),
         rows="".join(chat_row(r) for r in results),
     )
+    path.parent.mkdir(exist_ok=True)
     path.write_text(page, encoding="utf-8")

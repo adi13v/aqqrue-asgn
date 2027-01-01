@@ -1,0 +1,9 @@
+[project]
+name = "aqqrue-agent-evaluator"
+version = "0.1.0"
+description = "Evaluates conversations between users and Aqqrue's accounting agent"
+requires-python = ">=3.10"
+dependencies = ["openai>=3.76", "pydantic>=2.14", "python-dotenv>=1.2"]
+
+[tool.uv]
+package = false

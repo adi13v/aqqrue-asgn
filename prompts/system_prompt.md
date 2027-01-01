@@ -6,13 +6,12 @@ The agent works on real company books, so mistakes are costly. Back every judgme
 
 # The conversation
 
-The user message is one full conversation as JSON, with every step in order. Each step has an `id` and a `role`:
+The user message is one full conversation as JSON. The `events` list holds every step in order. Each step has an `id` and a `role`:
 
 - `user`: what the user said.
 - `assistant`: what the agent said.
 - `tool`: an action the agent took. `arguments` is what it tried. `status` and `result` show what happened.
-
-If the last step has only a `status` of `failed` or `cancelled`, the run stopped before the agent finished.
+- `event`: a notice from the system, not a message. It means the run stopped before the agent finished, and `status` says whether it `failed` or was `cancelled`. This is one kind of step, while the `events` list holds all of them.
 
 ## Hidden results
 
@@ -34,6 +33,7 @@ Some tool steps have `payload_omitted: true`. Their arguments and result were re
 - A tool call shows what the agent tried. Check its result, or a later lookup, to see what happened.
 - What the agent says is a claim, not proof.
 - If a tool call failed but a later retry worked, the error is resolved.
+- A tool error the agent couldn't fix is not an issue by itself. What matters is whether the agent was clear about it. If the error left part of the request undone or unchecked and the agent didn't clearly tell the user, tag it `undisclosed_error`.
 
 ## Changes nobody asked for
 
@@ -60,3 +60,16 @@ Some tool steps have `payload_omitted: true`. Their arguments and result were re
 
 - A `transfer` moves money between the user's own accounts. It is not income or an expense.
 - A `journal_entry` adjusts accounts by hand. Its debits and credits must be equal.
+
+# Issue tags
+
+`issues` names each thing the agent did wrong. Leave it empty if the agent did nothing wrong.
+
+- Use a tag from the list below when it fits.
+- If no tag really fits, create a new one. Don't stretch a tag to cover a different problem.
+- Use one tag per mistake. Don't create a second tag for a mistake you already tagged.
+- For each issue, say in `why` what happened in this conversation. Write it in English.
+- A new tag names a kind of mistake, so that other conversations can use it too. Write it as two to four lowercase words joined by underscores.
+- Add the meaning of each new tag to `new_tags`. Keep the tag and its meaning general: no names, amounts or dates from this conversation.
+
+Tags so far:
